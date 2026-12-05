@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Convert a folder{% endblock %}
+{% block main %}
+<h1>Convert a folder</h1>
+<p class="lead">Every PL/SQL and SQL file in the folder is converted to English and grouped by business area.
+The results are saved so you can open them again later. Nothing is sent anywhere.</p>
+{% if message %}<p class="alert" role="alert">{{ message }}</p>{% endif %}
+{% if job and not job.finished %}
+<p class="notice">An analysis is running. <a href="{{ url_for('analyse_progress') }}">See its progress</a>.</p>
+{% endif %}
+<form method="post" action="{{ url_for('analyse_post') }}" class="card form">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+
+  <h2>1. The code</h2>
+  <label for="source">Folder that holds the code</label>
+  <div class="row"><input id="source" name="source" type="text" value="{{ values.source }}" placeholder="C:\code\payroll">
+    <button type="submit" name="action" value="browse_source" class="secondary">Choose…</button></div>
+  <label class="check"><input type="checkbox" name="recursive" {{ 'checked' if values.recursive }}> Include subfolders</label>
+
+  <h2>2. Business names (optional)</h2>
+  <label for="glossary">Glossary files (.json or .xlsx), one full path per line</label>
+  <div class="row"><textarea id="glossary" name="glossary" rows="2">{{ values.glossary }}</textarea>
+    <button type="submit" name="action" value="browse_glossary" class="secondary">Choose…</button></div>
+
+  <h2>3. Where to save the results</h2>
+  <label for="out">Results folder</label>
+  <div class="row"><input id="out" name="out" type="text" value="{{ values.out }}" placeholder="filled in for you: beside the code folder">
+    <button type="submit" name="action" value="browse_out" class="secondary">Choose…</button></div>
+  <label class="check"><input type="checkbox" name="force" {{ 'checked' if values.force }}> Replace earlier results in that folder</label>
+
+  <p class="bar"><button type="submit" name="action" value="run" class="primary" data-busy="Starting… finding the code files">Convert to English</button></p>
+</form>
+{% endblock %}

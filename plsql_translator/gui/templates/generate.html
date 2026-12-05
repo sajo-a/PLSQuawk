@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}Create an AI document{% endblock %}
+{% block main %}
+<h1><span class="ai-mark" aria-hidden="true">✦</span> Create an AI document</h1>
+<p>{{ tdef.title }}: {{ tdef.purpose }}</p>
+<p>Scope: <strong>{{ state.scope|length }} program{{ '' if state.scope|length == 1 else 's' }}</strong>
+  ({{ {'project': 'everything in the results', 'group': 'whole groups', 'units': 'chosen programs'}.get(scope_type, scope_type) }}). <a href="{{ url_for('scope') }}">Change the scope</a></p>
+{% if message %}<p class="alert" role="alert">{{ message }}</p>{% endif %}
+{% if not evidence_ok %}
+<p class="alert" role="alert">These results were made without <code>--evidence</code>. Run
+  <code>plsql-translator translate … --evidence</code> again, then open the new results here.</p>
+{% else %}
+<form method="post" action="{{ url_for('generate_preview') }}" class="card form">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <h2>About the document</h2>
+  <label>Document title (required)<input type="text" name="document_title" value="{{ values.document_title or '' }}" required></label>
+  <label>Audience (required)<input type="text" name="audience" value="{{ values.audience or '' }}" required
+         placeholder="for example: technical architects familiar with Oracle"></label>
+  <label>Purpose (required)<input type="text" name="purpose" value="{{ values.purpose or '' }}" required
+         placeholder="for example: document the processing before a migration assessment"></label>
+  <label>Detail level <select name="detail_level">
+    {% for v in ('summary', 'standard', 'detailed') %}<option value="{{ v }}" {{ 'selected' if values.detail_level == v }}>{{ v }}</option>{% endfor %}</select></label>
+  <label>Names <select name="terminology">
+    {% for v, t in (('both', 'label and code name'), ('glossary', 'glossary labels'), ('source', 'code names')) %}
+    <option value="{{ v }}" {{ 'selected' if values.terminology == v }}>{{ t }}</option>{% endfor %}</select></label>
+
+  <h2>What you know about the system (optional, sent as unverified context)</h2>
+  {% for f in tdef.optional_fields %}
+  <label>{{ f.label }}<input type="text" name="field_{{ f.id }}" value="{{ values['field_' ~ f.id] or '' }}"></label>
+  {% endfor %}
+  <label>Notes<textarea name="notes" rows="3">{{ values.notes or '' }}</textarea></label>
+  <label>Additional instructions<textarea name="additional_instructions" rows="2">{{ values.additional_instructions or '' }}</textarea></label>
+
+  <h2>Source text the English quotes</h2>
+  <p class="muted small">Switch a kind off to replace it with a placeholder such as "[string_literal omitted: … line 8]".
+    Expressions the English shows in backticks cannot be switched off in this version.</p>
+  {% for k, label in (('string_literal', 'String literals and messages'), ('preserved_sql', 'SQL shown as written (not translated)'),
+                      ('issue_snippet', 'Code snippets in issues')) %}
+  <label class="check"><input type="checkbox" name="switch_{{ k }}" {{ 'checked' if values['switch_' ~ k] == 'on' }}> {{ label }}</label>
+  {% endfor %}
+
+  <h2>Where to send it</h2>
+  <label>Send to <select name="provider" id="provider">
+    {% for c in own %}<option value="{{ c.value }}" data-sends="1" {{ 'selected' if values.provider == c.value }}>Your AI: {{ c.label }}</option>{% endfor %}
+    {% for pid, factory in providers.items() %}<option value="{{ pid }}" data-sends="{{ '1' if factory.sends_data else '' }}" {{ 'selected' if values.provider == pid }}>{{ factory.label }}</option>{% endfor %}</select></label>
+  {% if not own %}<p class="muted small">To use your own AI, {{ 'finish a connection (endpoint, model and key)' if has_connections else 'add a connection' }}
+    in <a href="{{ url_for('ai_settings') }}">AI settings</a>.</p>{% endif %}
+
+  <fieldset class="modes" id="modes">
+    <legend>What to send</legend>
+    <label class="check mode"><input type="radio" name="send_mode" value="analysis" {{ 'checked' if values.send_mode == 'analysis' }}>
+      <span class="icon" aria-hidden="true">🛡</span> <strong>Analysis only</strong>
+      <span class="muted small">the analyser's English, names of tables, columns and programs, and your context. No source code.</span></label>
+    <label class="check mode"><input type="radio" name="send_mode" value="code" data-needs-ai="1" {{ 'checked' if values.send_mode == 'code' }}>
+      <span class="icon" aria-hidden="true">⚠</span> <strong>Analysis + source code</strong>
+      <span class="muted small">also the source code of every chosen program.</span></label>
+    <label class="check mode"><input type="radio" name="send_mode" value="improve" data-needs-ai="1" {{ 'checked' if values.send_mode == 'improve' }}>
+      <span class="icon" aria-hidden="true">✎</span> <strong>Improve a document</strong>
+      <span class="muted small">the analysis plus an earlier document or the English translation, for the AI to improve.</span></label>
+    <p class="muted small" id="demo-only">The offline demo offers Analysis only. Choose your own AI for the other two.</p>
+  </fieldset>
+
+  <div class="card mode-panel warning-panel" data-mode="code">
+    <p class="alert" role="note"><strong>⚠ Source code will leave this computer.</strong> The source code of the
+      {{ state.scope|length }} chosen program{{ '' if state.scope|length == 1 else 's' }} will be sent to the AI service
+      you chose, under its terms and data retention. Only do this if you are allowed to share this code with that
+      service, including under any employer or client confidentiality terms.</p>
+    <label>Source folder (the folder the results were made from)<input type="text" name="source_dir"
+           value="{{ values.source_dir or '' }}" spellcheck="false" placeholder="for example C:\code\payroll"></label>
+    <p class="muted small">Each program's lines are read from here and checked against the analysis. If a file has
+      changed since it was analysed, nothing is sent.</p>
+    <label class="check"><input type="checkbox" name="strip_comments" {{ 'checked' if values.strip_comments == 'on' }}> Remove comments first</label>
+    <label class="check"><input type="checkbox" name="strip_strings" {{ 'checked' if values.strip_strings == 'on' }}> Remove string literals and messages first</label>
+    <p class="muted small">This choice is not remembered: each new document starts with Analysis only.</p>
+  </div>
+
+  <div class="card mode-panel" data-mode="improve">
+    <label>Document to improve <select name="improve_source">
+      <option value="english" {{ 'selected' if values.improve_source in (None, '', 'english') }}>The English translation of the chosen programs</option>
+      {% for d in docs %}<option value="{{ d.value }}" {{ 'selected' if values.improve_source == d.value }}>Earlier document: {{ d.label }}</option>{% endfor %}</select></label>
+    <p class="muted small">The document you choose is never changed. The improved version is saved as a new document.
+      {% if not docs %}Earlier documents appear here once you have created one.{% endif %}</p>
+  </div>
+
+  <h2>Where to save it</h2>
+  <label>Save documents in<input type="text" name="documents_dir" value="{{ values.documents_dir or '' }}" required></label>
+  <p class="muted small">Must be outside the results folder. A sub-folder is created for each document.</p>
+  <button type="submit" data-busy="Preparing the preview…">Preview what will be sent</button>
+  <p class="muted small">Nothing is sent until you have reviewed the preview and agreed.</p>
+</form>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {% block head %}{% endblock %}
+  <title>{% block title %}Home{% endblock %} · PLSQuawk</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+  <link rel="icon" href="{{ url_for('static', filename='app.ico') }}">
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="appbar">
+  <a class="logo" href="{{ url_for('home') }}" aria-label="Home"><span aria-hidden="true">&lt;/&gt;</span></a>
+  <div>
+    <div class="apptitle">PLSQuawk</div>
+    <div class="appsub">The PL/SQL to English Translator</div>
+  </div>
+  <div class="appver">version {{ version }}</div>
+</header>
+<div class="shell">
+  {% macro item(ep, label, icon, extra='', ico_class='') -%}
+    <a href="{{ url_for(ep) }}" title="{{ label }}"{% if endpoint == ep %} aria-current="page" class="active"{% endif %}><span class="ico {{ ico_class }}" aria-hidden="true">{{ icon }}</span>{{ label }}{{ extra }}</a>
+  {%- endmacro %}
+  <aside class="side">
+    <nav aria-label="Main">
+      <div class="navhead">Start</div>
+      {{ item('home', 'Home', '⌂') }}
+      {{ item('convert', 'Convert code', '⟨⟩') }}
+      {{ item('analyse', 'Convert a folder', '▤') }}
+      {{ item('open_page', 'Open results', '↗') }}
+      {% if state.run %}
+      <div class="navhead">These results</div>
+      {{ item('dashboard', 'Dashboard', '◧') }}
+      {{ item('groups', 'Groups', '▦') }}
+      {{ item('units', 'Programs', '≡') }}
+      {{ item('issues', 'Issues', '!') }}
+      <a href="{{ url_for('scope') }}" title="Selected scope"{% if endpoint == 'scope' %} aria-current="page" class="active"{% endif %}><span class="ico" aria-hidden="true">✓</span>Selected scope <span class="pill">{{ state.scope|length }}</span></a>
+      {{ item('documents', 'AI documents', '✦', ico_class='ai-mark') }}
+      {{ item('graph', 'Build Knowledge Graph', '⋈') }}
+      {% endif %}
+      <div class="navhead">More</div>
+      {{ item('ai_settings', 'AI settings', '⚙') }}
+      {{ item('help_page', 'Help', '?') }}
+    </nav>
+    <form method="post" action="{{ url_for('quit_app') }}" class="quit">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <button type="submit" class="ghost">Quit</button>
+    </form>
+  </aside>
+  <div class="content">
+    {% if state.run and endpoint not in ('home', 'convert', 'analyse', 'analyse_progress', 'open_page', 'help_page') %}
+    <div class="runbar">
+      <span>Results: <code>{{ state.run.out_dir }}</code></span>
+      <span class="badge {{ 'ok' if state.run.evidence_mode == 'full' else 'warn' }}">
+        Evidence: {{ 'full' if state.run.evidence_mode == 'full' else 'summaries only' }}</span>
+      {% for note in state.run.notes %}<span class="muted small">{{ note }}</span>{% endfor %}
+    </div>
+    {% endif %}
+    <main id="main">
+      {% if notice %}<p class="notice" role="status">{{ notice }}</p>{% endif %}
+      {% block main %}{% endblock %}
+    </main>
+    <footer class="muted small">Everything here stays on this computer, unless you send a reviewed document request to your own AI service.</footer>
+    <div id="busy" class="busy" role="status" aria-live="assertive" hidden>
+      <div class="busybox"><span class="spinner" aria-hidden="true"></span>
+        <div><strong id="busytext">Working…</strong><div class="muted small">Please wait. This page updates by itself.</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

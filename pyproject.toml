@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "plsql-translator"
+version = "0.2.0"
+description = "PLSQuawk - The PL/SQL to English Translator: local, deterministic PL/SQL-to-English translation and artifact grouping"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.11"
+dependencies = [
+    "antlr4-python3-runtime==4.13.2",  # BSD-3-Clause; must match the ANTLR tool version used to generate the parser
+    "openpyxl==3.1.5",                 # MIT; .xlsx glossary input and glossary_missing.xlsx
+    "flask==3.1.3",                    # BSD-3-Clause; the local window, `plsql-translator ui`
+]
+
+[project.urls]
+Homepage = "https://github.com/sajo-a/PLSQuawk"
+
+[project.scripts]
+plsql-translator = "plsql_translator.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["plsql_translator*"]      # only the tool itself; not scripts/ or tools/
+
+[tool.setuptools.package-data]
+"plsql_translator.gui" = ["templates/*.html", "static/*.css", "static/*.js", "static/*.ico"]
+"plsql_translator.ai" = ["prompts/*/*/*.md", "prompts/*/*/*.json"]

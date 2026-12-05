@@ -1,0 +1,6 @@
+# LF everywhere, except Windows batch files, which cmd reads reliably only with CRLF
+* text=auto eol=lf
+*.bat text eol=crlf
+*.jar binary
+*.xlsx binary
+*.ico binary

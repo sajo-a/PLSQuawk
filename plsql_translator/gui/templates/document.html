@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}AI document{% endblock %}
+{% block main %}
+<p><a href="{{ url_for('documents') }}">← AI documents</a></p>
+<h1>{{ record.generation_id }}</h1>
+<p><span class="status {{ 'complete' if record.status == 'succeeded' else 'partial' if record.status == 'partial' else 'failed' }}">{{ record.status }}</span>
+  · {{ record.created_at }} · {{ record.provider.id }} / {{ record.provider.model }}
+  · {{ record.scope.unit_ids|length }} program{{ '' if record.scope.unit_ids|length == 1 else 's' }}</p>
+<p class="muted small">Saved in <code>{{ folder }}</code></p>
+{% if record.provider_error %}<p class="alert" role="alert">{{ record.provider_error.message }}
+  ({{ record.provider_error.kind }})</p>{% endif %}
+{% if record.repair_skipped %}<p class="alert" role="alert">The answer had problems, and {{ record.repair_skipped }}
+  ({{ record.time_limit_s }} seconds). The checks below say what is wrong.</p>{% endif %}
+{% if record.validation.errors %}
+<section class="card wide"><h2>Validation problems ({{ record.validation.errors|length }})</h2>
+  <ul>{% for e in record.validation.errors %}<li>{{ e }}</li>{% endfor %}</ul></section>
+{% endif %}
+{% if record.validation.warnings %}
+<section class="card wide"><h2>Warnings</h2><ul>{% for w in record.validation.warnings %}<li>{{ w }}</li>{% endfor %}</ul></section>
+{% endif %}
+{% if markdown %}
+<p><a href="{{ url_for('document_download', id=record.generation_id) }}">Download document.md</a></p>
+<section class="card wide"><pre class="doc">{{ markdown }}</pre></section>
+{% else %}
+<p>No document was produced.</p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Review before sending{% endblock %}
+{% block main %}
+<h1>Review before sending</h1>
+{% set priv = p.built.payload.privacy %}{% set lim = p.built.payload.limitations %}{% set mode = p.inputs.send_mode %}
+{% if mode == 'code' %}
+<p class="alert" role="alert"><strong>⚠ Analysis + source code.</strong> This request includes the source code of
+  {{ p.built.payload.evidence.source_excerpts|length }} program{{ '' if p.built.payload.evidence.source_excerpts|length == 1 else 's' }}
+  (in the SOURCE EXCERPTS section below){% if p.inputs.excerpt_options.strip_comments or p.inputs.excerpt_options.strip_strings %},
+  with {{ ' and '.join((['comments'] if p.inputs.excerpt_options.strip_comments else []) + (['string literals'] if p.inputs.excerpt_options.strip_strings else [])) }} removed{% endif %}.
+  Read it before you agree: once sent, it is processed under the AI service's terms.</p>
+{% elif mode == 'improve' %}
+<p class="notice" role="status"><strong>✎ Improve a document.</strong> {{ p.inputs.existing_document.label }} is sent
+  with the analysis (in the EXISTING DOCUMENT section below). It is not changed; the result is saved as a new document.</p>
+{% else %}
+<p class="notice" role="status"><strong>🛡 Analysis only.</strong> No source code is sent.</p>
+{% endif %}
+<div class="grid">
+  <section class="card"><h2>Scope</h2><p class="big">{{ p.inputs.unit_ids|length }}</p>
+    <p>program{{ '' if p.inputs.unit_ids|length == 1 else 's' }} ({{ {'project': 'everything in the results', 'group': 'whole groups', 'units': 'chosen programs'}.get(p.inputs.scope_type, p.inputs.scope_type) }})</p></section>
+  <section class="card"><h2>Size</h2><p class="big">≈ {{ '{:,}'.format(p.token_estimate) }}</p>
+    <p>tokens (estimate); budget {{ '{:,}'.format(p.budget) }}</p></section>
+  <section class="card"><h2>Secrets</h2><p class="big">{{ p.blocking|length }} / {{ p.masked|length }}</p>
+    <p>blocking / masked</p></section>
+  <section class="card"><h2>Left out</h2>
+    {% if lim.excluded_evidence %}<ul>{% for e in lim.excluded_evidence %}<li>{{ e.count }} {{ e.what|replace('_', ' ') }}</li>{% endfor %}</ul>
+    {% else %}<p>Nothing switched off.</p>{% endif %}
+    <p class="muted small">Raw source excerpts: {{ 'ON' if priv.raw_source_excerpts else 'off' }}</p></section>
+</div>
+
+{% if p.masked %}
+<section class="card wide"><h2>Masked before sending</h2>
+  <ul>{% for f in p.masked %}<li>{{ f.detector|replace('_', ' ') }} in {{ f.unit_id or 'user context' }} <span class="muted small">({{ f.where }})</span></li>{% endfor %}</ul>
+</section>
+{% endif %}
+
+{% if p.reasons %}
+<section class="card wide"><h2>Cannot send yet</h2>
+  <ul class="alert">{% for r in p.reasons %}<li>{{ r }}</li>{% endfor %}</ul>
+  <p>Switch off the kind of text that holds a secret, remove the program from the scope, or narrow the scope.
+    <a href="{{ url_for('generate') }}">Back to the form</a></p>
+</section>
+{% else %}
+<section class="card wide">
+  <h2>Send</h2>
+  {% if provider.sends_data %}
+  <p>The text below will be sent to <strong>{{ provider.label }}</strong> using your key. It contains the analyser's
+    English for the selected programs, names of tables, columns and programs, and the context you typed{% if mode == 'code' %},
+    <strong>and their source code</strong>{% elif mode == 'improve' %}, and the document to improve{% endif %}.</p>
+  {% else %}
+  <p><strong>Nothing leaves this computer.</strong> The offline demo (no AI) assembles a document from this same
+    request locally, so you can try the whole flow.</p>
+  {% endif %}
+  <p class="muted small">Expressions the English shows in backticks are included as written; they cannot be switched off
+    in this version.</p>
+  <form method="post" action="{{ url_for('generate_submit') }}">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="hidden" name="request_sha256" value="{{ p.request_sha256 }}">
+    <label class="check"><input type="checkbox" name="consent" value="yes" required>
+      I have reviewed what will be sent{{ ', including source code,' if mode == 'code' }}{{ ' and agree to send it' if provider.sends_data }}.</label>
+    <p><button type="submit" data-busy="{{ 'Sending to AI…' if provider.sends_data else 'Creating the document…' }}">{{ '⚠ ' if mode == 'code' }}{{ ('Send with source code and create the AI document' if mode == 'code' else 'Send and create the AI document') if provider.sends_data else 'Create the document' }}</button>
+      <a href="{{ url_for('generate') }}">Change something</a></p>
+    <p class="muted small">Saved in {{ docs_dir }}. Request fingerprint {{ p.request_sha256[:16] }}…</p>
+  </form>
+</section>
+{% endif %}
+
+<section class="card wide">
+  <h2>Exactly what will be sent</h2>
+  <h3>Instructions</h3>
+  <pre class="prompt">{{ p.system_text }}</pre>
+  <h3>Request and data</h3>
+  <pre class="prompt">{{ p.user_text }}</pre>
+</section>
+{% endblock %}

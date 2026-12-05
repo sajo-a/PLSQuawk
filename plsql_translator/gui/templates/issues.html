@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Issues{% endblock %}
+{% block main %}
+<h1>Issues</h1>
+<form method="get" action="{{ url_for('issues') }}" class="filters card">
+  {% for key, label in (('severity', 'Severity'), ('stage', 'Stage'), ('construct', 'Construct')) %}
+  <label>{{ label }} <select name="{{ key }}"><option value="">All</option>
+    {% for v in values[key] %}<option value="{{ v }}" {{ 'selected' if args.get(key) == v }}>{{ v }}</option>{% endfor %}</select></label>
+  {% endfor %}
+  <label>File <select name="file"><option value="">All</option>
+    {% for x in files %}<option value="{{ x }}" {{ 'selected' if args.get('file') == x }}>{{ x }}</option>{% endfor %}</select></label>
+  <button type="submit">Filter</button> <a href="{{ url_for('issues') }}">Clear</a>
+</form>
+<p>{{ issues|length }} issue{{ '' if issues|length == 1 else 's' }} shown.</p>
+{% if issues %}
+<table>
+  <thead><tr><th scope="col">Severity</th><th scope="col">Stage</th><th scope="col">Construct</th>
+    <th scope="col">Where</th><th scope="col">Reason</th></tr></thead>
+  <tbody>
+  {% for i in issues %}{% set loc = i.location or {} %}
+    <tr>
+      <td><span class="sev {{ i.severity }}">{{ i.severity }}</span></td>
+      <td>{{ i.stage }}</td>
+      <td>{{ i.construct }}</td>
+      <td class="small">{% if i.unit_id and i.unit_id in state.run.units %}<a href="{{ url_for('unit', id=i.unit_id) }}">{{ state.run.units[i.unit_id].name }}</a><br>{% endif %}
+        {{ loc.file }}{% if loc.line_start %}:{{ loc.line_start }}{% endif %}</td>
+      <td>{{ i.reason }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+{% endblock %}

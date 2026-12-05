@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block main %}
+<h1>Dashboard</h1>
+<div class="grid">
+  <section class="card">
+    <h2>Files</h2>
+    <p class="big">{{ d.files.discovered }}</p>
+    <p>{{ d.files.parsed }} parsed · {{ d.files.partial }} partial · {{ d.files.failed }} failed · {{ d.files.skipped }} skipped</p>
+  </section>
+  <section class="card">
+    <h2>Programs</h2>
+    <p class="big">{{ d.units.total }}</p>
+    <p><a href="{{ url_for('units', status='complete') }}">{{ d.units.complete }} complete</a> ·
+       <a href="{{ url_for('units', status='partial') }}">{{ d.units.partial }} partial</a> ·
+       <a href="{{ url_for('units', status='failed') }}">{{ d.units.failed }} failed</a></p>
+  </section>
+  <section class="card">
+    <h2>Statements translated</h2>
+    <p class="big">{{ d.translated_pct if d.translated_pct is not none else '–' }}{% if d.translated_pct is not none %}%{% endif %}</p>
+    <p>{{ d.statements.translated }} of {{ d.statements.total }} ·
+       {{ d.fallbacks }} shown as written ({{ d.statements.preserved }} preserved, {{ d.statements.failed_fallback }} untranslated)</p>
+  </section>
+  <section class="card">
+    <h2>Groups</h2>
+    <p class="big">{{ d.group_count }}</p>
+    <p><a href="{{ url_for('groups') }}">See all groups</a></p>
+  </section>
+  <section class="card">
+    <h2>Table use</h2>
+    <p class="big">{{ d.read_relations + d.write_relations }}</p>
+    <p>{{ d.read_relations }} reads · {{ d.write_relations }} writes (one per program and table)</p>
+  </section>
+  <section class="card">
+    <h2>Calls to check</h2>
+    <p class="big">{{ d.calls.not_in_input + d.calls.ambiguous + d.calls.unresolved }}</p>
+    <p>{{ d.calls.not_in_input }} not found in the supplied files · {{ d.calls.ambiguous }} with several matches ·
+       {{ d.calls.unresolved }} unidentified</p>
+  </section>
+  <section class="card">
+    <h2>Incomplete dependencies</h2>
+    <p class="big"><a href="{{ url_for('units', incomplete=1) }}">{{ d.dependencies_incomplete }}</a></p>
+    <p>Programs whose table and call lists may be incomplete (for example SQL built at run time:
+       {{ d.dynamic_sql }} found)</p>
+  </section>
+  <section class="card">
+    <h2>Issues</h2>
+    <p class="big"><a href="{{ url_for('issues') }}">{{ d.issues_by_severity.values()|sum }}</a></p>
+    <p>{% for sev, n in d.issues_by_severity.items() %}<a href="{{ url_for('issues', severity=sev) }}">{{ n }} {{ sev }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p>
+  </section>
+</div>
+
+<section class="card wide">
+  <h2>Most common things shown as written</h2>
+  {% if d.top_gap_constructs %}
+  <table>
+    <thead><tr><th scope="col">Construct</th><th scope="col">Count</th></tr></thead>
+    <tbody>{% for g in d.top_gap_constructs %}
+      <tr><td><a href="{{ url_for('units', construct=g.construct) }}">{{ g.construct }}</a></td><td>{{ g.count }}</td></tr>
+    {% endfor %}</tbody>
+  </table>
+  {% else %}<p>Nothing: every statement was translated.</p>{% endif %}
+</section>
+
+<section class="card wide">
+  <h2>Scope</h2>
+  <form method="post" action="{{ url_for('scope_change') }}" class="inline">
+    <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="project">
+    <input type="hidden" name="back" value="{{ url_for('scope') }}">
+    <button type="submit">Select the whole project (all {{ d.units.total }} programs)</button>
+  </form>
+</section>
+{% endblock %}

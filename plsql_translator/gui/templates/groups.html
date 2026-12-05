@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Groups{% endblock %}
+{% block main %}
+<h1>Groups</h1>
+<p>Programs are grouped by the business area of the tables they write to. Open a group to see its programs and why
+each one was placed there.</p>
+<table>
+  <thead><tr><th scope="col">Group</th><th scope="col">Type</th><th scope="col">Programs</th>
+    <th scope="col">Status</th><th scope="col">Reads</th><th scope="col">Writes</th>
+    <th scope="col">Incomplete</th><th scope="col">Scope</th></tr></thead>
+  <tbody>
+  {% for g in groups %}
+    <tr>
+      <td><a href="{{ url_for('units', group=g.group_id) }}">{{ g.group_id }}</a>
+        {% if g.domain %}<div class="muted small">{{ g.domain }}</div>{% endif %}</td>
+      <td>{{ g.group_type }}</td>
+      <td>{{ g.unit_count }}</td>
+      <td class="small">{{ g.status.complete }} complete<br>{{ g.status.partial }} partial<br>{{ g.status.failed }} failed</td>
+      <td class="small">{{ g.reads|join(', ') or '–' }}</td>
+      <td class="small">{{ g.writes|join(', ') or '–' }}</td>
+      <td>{{ g.incomplete }}</td>
+      <td><form method="post" action="{{ url_for('scope_change') }}" class="inline">
+        <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="add_group">
+        <input type="hidden" name="group_id" value="{{ g.group_id }}"><input type="hidden" name="back" value="{{ url_for('groups') }}">
+        <button type="submit">Add group</button></form></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

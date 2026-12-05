@@ -1,0 +1,16 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+build/
+*.egg-info/
+
+# Your own code, results and glossaries: keep them out of this repository
+corpus/
+private/
+*.private.*
+out/
+
+# Build-time tool jar for scripts/build_parser.py (download: https://www.antlr.org/download/antlr-4.13.2-complete.jar,
+# SHA-256 in third_party/grammars-v4-plsql/PROVENANCE.md)
+tools/*.jar

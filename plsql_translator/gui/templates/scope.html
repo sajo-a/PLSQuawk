@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Selected scope{% endblock %}
+{% block main %}
+<h1>Selected scope</h1>
+<p>The programs chosen here are what a document covers.</p>
+{% if cards %}
+<form method="post" action="{{ url_for('scope_change') }}">
+  <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="remove">
+  <input type="hidden" name="back" value="{{ url_for('scope') }}">
+  <p>{{ cards|length }} program{{ '' if cards|length == 1 else 's' }} selected. <button type="submit">Remove ticked</button></p>
+  <table>
+    <thead><tr><th scope="col"><span class="sr">Select</span></th><th scope="col">Program</th><th scope="col">File and lines</th>
+      <th scope="col">Group</th><th scope="col">Status</th><th scope="col">Issues</th></tr></thead>
+    <tbody>
+    {% for c in cards %}
+      <tr><td><input type="checkbox" name="unit_id" value="{{ c.unit_id }}" aria-label="Select {{ c.name }}"></td>
+        <td><a href="{{ url_for('unit', id=c.unit_id) }}">{{ c.package ~ '.' if c.package }}{{ c.name }}</a></td>
+        <td class="small">{{ c.source_file }}:{{ c.line_start }}–{{ c.line_end }}</td>
+        <td class="small">{{ c.group_id }}</td>
+        <td><span class="status {{ c.status }}">{{ c.status }}</span></td>
+        <td>{{ c.issue_count }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</form>
+<p><a class="button" href="{{ url_for('generate') }}"><span class="ai-mark" aria-hidden="true">✦</span> Create an AI document from this scope</a></p>
+<form method="post" action="{{ url_for('scope_change') }}" class="inline">
+  <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="clear">
+  <input type="hidden" name="back" value="{{ url_for('scope') }}"><button type="submit">Clear scope</button>
+</form>
+{% else %}
+<p>Nothing selected yet. Add programs from the <a href="{{ url_for('units') }}">Programs</a> or
+<a href="{{ url_for('groups') }}">Groups</a> pages, or select the whole project from the <a href="{{ url_for('dashboard') }}">Dashboard</a>.</p>
+{% endif %}
+{% endblock %}

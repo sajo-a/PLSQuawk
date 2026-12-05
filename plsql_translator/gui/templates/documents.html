@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}AI documents{% endblock %}
+{% block main %}
+<h1><span class="ai-mark" aria-hidden="true">✦</span> AI documents</h1>
+<p>Documents written by your AI service (or by the offline demo) from a scope you chose. Each is an AI draft to review before use.</p>
+{% if rows %}
+<table>
+  <thead><tr><th scope="col">Document</th><th scope="col">Status</th><th scope="col">Created</th>
+    <th scope="col">Sent</th><th scope="col">Programs</th><th scope="col">Folder</th></tr></thead>
+  <tbody>{% for r in rows %}
+    <tr><td><a href="{{ url_for('document_view', id=r.id) }}">{{ r.id }}</a></td><td>{{ r.status }}</td>
+      <td>{{ r.created }}</td>
+      <td class="mode-{{ r.mode }}" title="{{ r.mode_label[2:] }}">{{ r.mode_label }}</td><td>{{ r.units }}</td><td class="small"><code>{{ r.folder }}</code></td></tr>
+  {% endfor %}</tbody>
+</table>
+{% else %}
+<p>No documents yet in this session. Build a <a href="{{ url_for('scope') }}">scope</a>, then choose "Create an AI document".</p>
+{% endif %}
+{% endblock %}

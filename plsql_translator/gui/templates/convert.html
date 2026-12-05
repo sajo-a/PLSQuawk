@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block title %}Convert code{% endblock %}
+{% block main %}
+<h1>Convert code</h1>
+<p class="lead">Paste PL/SQL or SQL on the left and choose <strong>Convert to English</strong>. It's worked out on this
+computer, the same way every time. Nothing is sent anywhere, and no AI is used.</p>
+{% if message %}<p class="alert" role="alert">{{ message }}</p>{% endif %}
+<div class="split">
+  <form method="post" action="{{ url_for('convert_run') }}" class="pane">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <div class="panehead"><h2><label for="code">Paste code here</label></h2></div>
+    <textarea id="code" name="code" class="code" spellcheck="false" wrap="off"
+      placeholder="CREATE OR REPLACE PROCEDURE …">{{ code }}</textarea>
+    <details class="glossary"{% if glossary %} open{% endif %}>
+      <summary>Business names (glossary, optional)</summary>
+      <label for="glossary" class="small">Glossary files (.json or .xlsx), one full path per line</label>
+      <textarea id="glossary" name="glossary" rows="2">{{ glossary }}</textarea>
+      <button type="submit" name="action" value="browse_glossary" class="secondary small">Choose files…</button>
+    </details>
+    {% if not ready %}<p class="muted small" role="status">Getting the converter ready in the background. The first
+      conversion after starting can take a little longer.</p>{% endif %}
+    <div class="bar">
+      <button type="submit" name="action" value="convert" class="primary" data-busy="Converting your code to English…">Convert to English</button>
+      <button type="submit" name="action" value="clear" class="secondary">Clear</button>
+    </div>
+  </form>
+
+  <section class="pane" id="result" aria-labelledby="result-title">
+    <div class="panehead">
+      <h2 id="result-title">In plain English</h2>
+      {% if units %}
+      <div class="tools">
+        <button type="button" class="secondary small" data-copy="english-text" data-copy-html="english-html" hidden
+          title="Copies the English with its formatting, ready to paste into Word or an e-mail">Copy</button>
+        <a class="button secondary small" href="{{ url_for('convert_download') }}" title="A plain text file">Download</a>
+        <form method="post" action="{{ url_for('convert_explore') }}" class="inline">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <button type="submit" class="secondary small"><span class="ai-mark" aria-hidden="true">✦</span> Create an AI document</button>
+        </form>
+      </div>
+      {% endif %}
+    </div>
+    {% if units %}
+    <textarea id="english-text" class="sr" aria-hidden="true" tabindex="-1" readonly>{{ plain }}</textarea>
+    <input type="checkbox" id="showrefs" checked> <label for="showrefs" class="small">Show line references</label>
+    <div class="results" id="english-html">
+    <p class="small muted nocopy">Also as <a href="{{ url_for('convert_download', format='md') }}">Markdown (.md)</a>.</p>
+    {% for d in units %}{% set u = d.unit %}{% set ev = d.evidence %}
+      <article class="unitcard">
+        <h3>{{ u|unit_title }}
+          <span class="status {{ u.translation_status }}">{{ u.translation_status }}</span></h3>
+        {% if d.card.parent_name %}<p class="muted small">Declared inside {{ d.card.parent_name }}.</p>{% endif %}
+        <p class="lineref">Lines {{ u.line_start }}–{{ u.line_end }}</p>
+
+        {% if ev and ev.parameters %}
+        <h4>Inputs</h4>
+        <table class="compact">
+          <thead><tr><th scope="col">Name</th><th scope="col">Direction</th><th scope="col">Type</th><th scope="col">Default</th></tr></thead>
+          <tbody>{% for p in ev.parameters %}
+            <tr><td><code>{{ p.name|lower }}</code></td><td>{{ {'IN': 'input', 'OUT': 'output', 'IN OUT': 'input and output'}.get(p.mode, p.mode|lower) }}</td>
+              <td>{{ p.datatype|lower }}</td><td>{{ 'yes' if p.has_default else '' }}</td></tr>
+          {% endfor %}</tbody>
+        </table>
+        {% endif %}
+        {% if ev and ev.returns %}<p>Returns <code>{{ ev.returns|lower }}</code>.</p>{% endif %}
+
+        <h4>What it does</h4>
+        {% if ev and ev.steps %}
+        <ol class="steps">
+          {% for s in ev.steps %}
+          <li>{% for depth, line in s.english|english_lines %}<div class="d{{ depth }}">{{ line }}</div>{% endfor %}
+            <span class="lineref">{{ 'line ' ~ s.line_start if s.line_start == s.line_end else 'lines ' ~ s.line_start ~ '–' ~ s.line_end }}</span></li>
+          {% endfor %}
+        </ol>
+        {% elif u.english_steps %}<pre>{{ u.english_steps|join('\n') }}</pre>
+        {% else %}<p class="muted">No steps.</p>{% endif %}
+
+        {% if ev and ev.handler_steps %}
+        <div class="handlers">
+          <h4>If an error happens</h4>
+          <ul>{% for s in ev.handler_steps %}
+            <li>{% for depth, line in s.english|english_lines %}<div class="d{{ depth }}">{{ line }}</div>{% endfor %}
+              <span class="lineref">lines {{ s.line_start }}–{{ s.line_end }}</span></li>
+          {% endfor %}</ul>
+        </div>
+        {% endif %}
+
+        <div class="facts">
+          {% macro rels(items, plain) -%}
+            {%- if ev %}{% for r in items %}{{ r.label ~ ' (' ~ r.relation_id|lower ~ ')' if r.label else r.relation_id|lower }}{{ ', ' if not loop.last }}{% else %}Nothing{% endfor %}
+            {%- else %}{{ plain|map('lower')|join(', ') or 'Nothing' }}{% endif %}
+          {%- endmacro %}
+          <div><h4>Reads</h4><p>{{ rels(ev.reads if ev else [], u.reads) }}</p></div>
+          <div><h4>Changes</h4><p>{{ rels(ev.writes if ev else [], u.writes) }}</p></div>
+          <div><h4>Calls</h4><p>{{ d.card.calls|map('lower')|join(', ') or 'Nothing' }}</p></div>
+        </div>
+
+        {% if u.issues %}
+        <details class="issues"><summary>{{ u.issues|length }} thing{{ '' if u.issues|length == 1 else 's' }} could not be fully translated</summary>
+          <ul>{% for i in u.issues %}<li><span class="sev {{ i.severity }}">{{ i.severity }}</span> {{ i.reason }}</li>{% endfor %}</ul>
+        </details>
+        {% endif %}
+      </article>
+    {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty">
+      <p>The English appears here.</p>
+      <p class="muted small">Tip: paste several programs at once, each ending with a line containing only <code>/</code>.</p>
+    </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

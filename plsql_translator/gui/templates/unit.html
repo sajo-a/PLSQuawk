@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% set u = d.unit %}{% set c = d.card %}{% set ev = d.evidence %}
+{% block title %}{{ u.name }}{% endblock %}
+{% block main %}
+<p><a href="{{ url_for('units', group=c.group_id) }}">← Programs in {{ c.group_id }}</a></p>
+<h1>{{ u|unit_title }}</h1>
+<p><span class="status {{ c.status }}">{{ c.status }}</span>
+  {% if c.parent_unit_id %}· inside <a href="{{ url_for('unit', id=c.parent_unit_id) }}">{{ c.parent_name or c.parent_unit_id }}</a>{% endif %}
+  · {{ u.source_file }} lines {{ u.line_start }}–{{ u.line_end }} · group {{ c.group_id }}
+  {% if u.dependencies_incomplete %}· <span class="warn-text">dependencies incomplete</span>{% endif %}</p>
+
+<form method="post" action="{{ url_for('scope_change') }}" class="inline">
+  <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="back" value="{{ back }}">
+  <input type="hidden" name="unit_id" value="{{ u.unit_id }}">
+  {% if u.unit_id in state.scope %}<input type="hidden" name="action" value="remove">
+    <button type="submit">Remove from scope</button> <span class="muted small">In scope</span>
+  {% else %}<input type="hidden" name="action" value="add_units"><button type="submit">Add to scope</button>{% endif %}
+</form>
+
+<section class="card wide">
+  <h2>Summary</h2>
+  <p>{{ u.english_summary }}</p>
+</section>
+
+<section class="card wide">
+  <h2>Steps</h2>
+  {% if ev %}
+    {% for s in ev.steps %}
+    <div class="step">
+      <div class="small muted">Step {{ s.number }} · lines {{ s.line_start }}–{{ s.line_end }} · {{ s.kinds|join(', ') }}
+        · <span class="disp {{ s.disposition }}">{{ s.disposition }}</span></div>
+      <pre>{{ s.english }}</pre>
+    </div>
+    {% else %}<p>No steps.</p>{% endfor %}
+  {% else %}
+    {% if u.english_steps %}<pre>{{ u.english_steps|join('\n') }}</pre>{% else %}<p>No steps.</p>{% endif %}
+  {% endif %}
+</section>
+
+<section class="card wide">
+  <h2>Error handling</h2>
+  {% if ev and ev.handler_steps %}
+    {% for s in ev.handler_steps %}
+    <div class="step"><div class="small muted">{{ s.number }} · lines {{ s.line_start }}–{{ s.line_end }}</div>
+      <pre>{{ s.english }}</pre></div>
+    {% endfor %}
+  {% elif u.english_exception_handling %}<pre>{{ u.english_exception_handling|join('\n') }}</pre>
+  {% else %}<p>No error handling in this program.</p>{% endif %}
+</section>
+
+<div class="grid">
+  <section class="card">
+    <h2>Reads</h2>
+    {% if ev %}<ul>{% for r in ev.reads %}<li>{{ r.label or r.relation_id }} <span class="muted small">({{ r.relation_id }}; line {{ r.lines|join(', ') }})</span></li>{% else %}<li>None</li>{% endfor %}</ul>
+    {% else %}<p>{{ u.reads|join(', ') or 'None' }}</p>{% endif %}
+  </section>
+  <section class="card">
+    <h2>Writes</h2>
+    {% if ev %}<ul>{% for r in ev.writes %}<li>{{ r.label or r.relation_id }} <span class="muted small">({{ r.relation_id }}; line {{ r.lines|join(', ') }})</span></li>{% else %}<li>None</li>{% endfor %}</ul>
+    {% else %}<p>{{ u.writes|join(', ') or 'None' }}</p>{% endif %}
+  </section>
+  <section class="card">
+    <h2>Calls</h2>
+    <ul>{% for call in u.calls if call.resolution != 'builtin' %}
+      <li>{{ call.name }} <span class="muted small">({{ call.resolution|replace('_', ' ') }}, line {{ call.first_line }})</span>
+        {% for t in call.target_unit_ids %}<a href="{{ url_for('unit', id=t) }}">open</a>{% endfor %}</li>
+    {% else %}<li>None</li>{% endfor %}</ul>
+  </section>
+  {% if ev %}
+  <section class="card">
+    <h2>Inputs</h2>
+    <ul>{% for p in ev.parameters %}<li>{{ p.name }} <span class="muted small">{{ p.mode }} {{ p.datatype }}{{ ', has default' if p.has_default }}</span></li>{% else %}<li>None</li>{% endfor %}</ul>
+    {% if ev.returns %}<p>Returns {{ ev.returns }}</p>{% endif %}
+  </section>
+  {% endif %}
+</div>
+
+{% if u.dynamic_sql %}
+<section class="card wide">
+  <h2>SQL built at run time</h2>
+  <p>The tables and calls inside these statements cannot be known from the code alone.</p>
+  <ul>{% for x in u.dynamic_sql %}<li>{{ x }}</li>{% endfor %}</ul>
+</section>
+{% endif %}
+
+<section class="card wide">
+  <h2>Issues ({{ u.issues|length }})</h2>
+  {% if u.issues %}
+  <table>
+    <thead><tr><th scope="col">Severity</th><th scope="col">Stage</th><th scope="col">Construct</th><th scope="col">Reason</th></tr></thead>
+    <tbody>{% for i in u.issues %}
+      <tr><td><span class="sev {{ i.severity }}">{{ i.severity }}</span></td><td>{{ i.stage }}</td><td>{{ i.construct }}</td><td>{{ i.reason }}</td></tr>
+    {% endfor %}</tbody>
+  </table>
+  {% else %}<p>None.</p>{% endif %}
+</section>
+
+<section class="card wide">
+  <h2>Why it is in {{ c.group_id }}</h2>
+  {% set gx = u.grouping_explanation %}
+  {% if gx %}
+    <p>Rule: {{ gx.rule|replace('_', ' ') }}{% if gx.assigned_domain %} · business area {{ gx.assigned_domain }}{% endif %}</p>
+    {% if gx.scored_relations %}<p>Counted:</p><ul>{% for r in gx.scored_relations %}
+      <li>{{ r.relation_id }} ({{ r.classification }}, weight {{ r.weight }}, {{ r.domain }})</li>{% endfor %}</ul>{% endif %}
+    {% if gx.ignored_relations %}<p>Ignored:</p><ul>{% for r in gx.ignored_relations %}
+      <li>{{ r.relation_id }} ({{ r.classification }})</li>{% endfor %}</ul>{% endif %}
+    {% if gx.unclassified_relations %}<p>Not in the glossary: {{ gx.unclassified_relations|map(attribute='relation_id')|join(', ') }}</p>{% endif %}
+    {% if gx.tie_candidates %}<p>Tied with: {{ gx.tie_candidates|join(', ') }}</p>{% endif %}
+  {% else %}<p>No explanation recorded.</p>{% endif %}
+</section>
+{% endblock %}

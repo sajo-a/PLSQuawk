@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Help{% endblock %}
+{% block main %}
+<h1>Help</h1>
+<div class="card wide prose">
+  <h2>Convert code</h2>
+  <p>Paste one or more programs and choose <strong>Convert to English</strong>. Each step shows the lines it came
+  from; untick <em>Show line references</em> to hide them on screen. <strong>Copy</strong> keeps the
+  formatting for Word or e-mail; <strong>Download</strong> saves a plain text file. <strong>Create an AI document</strong> opens the result like a
+  folder's results, with all of it selected, ready for a design document.</p>
+
+  <h2>Convert a folder</h2>
+  <p>Choose the folder with the code, optionally your glossary files, and where to save the results. Then choose
+  <strong>Convert to English</strong>. When it finishes, the results open by themselves. Programs are grouped by
+  the tables they use, using the business areas in your glossary.</p>
+
+  <h2>Open results</h2>
+  <p>Open a results folder you made earlier. You can browse groups, programs and issues, tick programs into a
+  <strong>Selected scope</strong>, and create a <strong>Technical Design Document</strong> from it.</p>
+
+  <h2>Build Knowledge Graph</h2>
+  <p>Every folder conversion also writes a map of your code for the Neo4j graph database. Choose
+  <strong>Build Knowledge Graph</strong> in the menu to see what it holds, open its folder and copy the command that loads
+  it. Neo4j asks for its own password; this program never sees it.</p>
+
+  <h2>Business names (glossaries)</h2>
+  <p>A glossary turns code names such as <code>XX_HHAS_689137</code> into names people know, such as
+  <em>accounts payable</em>. Each run also writes <code>reports\glossary_missing.xlsx</code>, ready to fill in.</p>
+
+  <h2>Privacy</h2>
+  <p>Converting code never sends anything anywhere. Creating a document shows you exactly what would be sent first,
+  and nothing is sent until you agree. With the offline demo nothing is sent at all; with your own AI service (set up
+  in <strong>AI settings</strong>), the reviewed request goes to that service only. By default it holds the analysis
+  only (🛡). Source code is sent only if you choose <strong>⚠ Analysis + source code</strong> for that one document,
+  and an earlier document only if you choose <strong>✎ Improve a document</strong>.</p>
+
+  <h2>Closing</h2>
+  <p>Choose <strong>Quit</strong> at the bottom of the menu: the window closes and the program stops. If you close
+  the window yourself, the program stops by itself about three minutes later.</p>
+
+  <p class="muted small">The full user guide is <code>docs\USER_GUIDE.md</code> in the program folder.</p>
+</div>
+{% endblock %}

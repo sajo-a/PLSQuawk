@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}AI settings{% endblock %}
+{% block main %}
+<h1>AI settings</h1>
+<p>Use your own AI services to write documents. Keep as many connections as you need (for example two Azure
+deployments and Gemini), each with its own format, endpoint, model and key, and choose one for each document.
+You pay each service directly. Nothing is sent until you review a request and agree to send it.</p>
+{% if message %}<p class="alert" role="alert">{{ message }}</p>{% endif %}
+
+{% if rows %}
+<table>
+  <thead><tr><th scope="col">Connection</th><th scope="col">Format</th><th scope="col">Model and endpoint</th>
+    <th scope="col">Key</th><th scope="col"></th></tr></thead>
+  <tbody>{% for r in rows %}
+    <tr><td><strong>{{ r.name }}</strong></td><td class="small">{{ r.style }}</td>
+      <td>{{ r.model }}{% if r.host %} <span class="muted small">at {{ r.host }}</span>{% endif %}
+        {% if r.problem %}<br><span class="warn-text small">{{ r.problem }}</span>{% endif %}</td>
+      <td>{% if r.key == 'saved' %}<span class="badge ok">saved</span>{% elif r.key == 'session' %}<span class="badge ok">this session</span>
+          {% elif r.key == 'environment' %}<span class="badge ok">environment</span>{% else %}<span class="badge warn">none</span>{% endif %}</td>
+      <td><a href="{{ url_for('ai_settings', edit=r.id) }}">Edit</a></td></tr>
+  {% endfor %}</tbody>
+</table>
+<p><a href="{{ url_for('ai_settings', edit='new') }}">+ Add a connection</a></p>
+{% endif %}
+
+{% if s %}
+<form method="post" action="{{ url_for('ai_settings_post') }}" class="card form" autocomplete="off">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="hidden" name="profile_id" value="{{ s.id }}">
+  <h2>{{ 'Edit ' ~ s.name if s.id else 'New connection' }}</h2>
+  <label>Name<input type="text" name="name" value="{{ s.name }}" required maxlength="60"
+         placeholder="for example: Azure GPT, Azure Grok, Gemini"></label>
+  <label>Request format <select name="style">
+    {% for sid, label in styles.items() %}<option value="{{ sid }}" {{ 'selected' if s.style == sid }}>{{ label }}</option>{% endfor %}</select></label>
+  <p class="muted small">OpenAI-compatible covers OpenAI, Azure OpenAI and Azure AI Foundry deployments (GPT, Grok and
+    others), Google Gemini, xAI, OpenRouter, company gateways and local servers such as LM Studio or Ollama.
+    Choose Anthropic Messages for Anthropic's API.</p>
+  <label>Endpoint<input type="text" name="endpoint" value="{{ s.endpoint }}" required spellcheck="false"
+         placeholder="{{ defaults.openai }}"></label>
+  <p class="muted small">The base address from your provider. Examples: <code>{{ defaults.openai }}</code>,
+    <code>https://&lt;your-resource&gt;.openai.azure.com/openai/v1</code>,
+    <code>https://generativelanguage.googleapis.com/v1beta/openai</code>, <code>https://api.x.ai/v1</code>,
+    <code>{{ defaults.anthropic }}</code>. It must start with <code>https://</code>.</p>
+  <label>Model<input type="text" name="model" value="{{ s.model }}" required spellcheck="false"
+         placeholder="the model or deployment name your provider gives you"></label>
+  <p class="muted small">For Azure, the deployment name you chose for the model.</p>
+  <label>Time limit (seconds)<input type="number" name="time_limit_s" value="{{ s.time_limit_s }}" min="60" max="900"
+         step="1" required></label>
+  <p class="muted small">The longest one document waits for this service, retries included (60 to 900; 180 is three
+    minutes). Large scopes and reasoning models may need 300 or more.</p>
+  <label class="check"><input type="checkbox" name="allow_local_http" {{ 'checked' if s.allow_local_http }}>
+    Allow a local test server (http://127.0.0.1 or http://localhost only)</label>
+  <p class="muted small">Only for a model running on this computer. Requests to it are not encrypted.</p>
+
+  <h2>API key</h2>
+  <p>
+    {% if key_source == 'saved' %}<span class="badge ok">A key is saved in Windows Credential Manager</span>
+    {% elif key_source == 'session' %}<span class="badge ok">A key is set for this session only</span>
+    {% elif key_source == 'environment' %}<span class="badge ok">Using the key in the BYO_AI_API_KEY environment variable</span>
+    {% else %}<span class="badge warn">No key yet</span>{% endif %}
+  </p>
+  <label>{{ 'Replace the key' if key_source else 'Key' }}<input type="password" name="api_key" value="" autocomplete="off"
+         spellcheck="false" placeholder="paste the key for this connection"></label>
+  {% if vault %}
+  <label class="check"><input type="checkbox" name="remember" checked> Remember on this computer (Windows Credential Manager)</label>
+  {% else %}
+  <p class="muted small">This computer has no secure key store, so the key is kept for this session only.</p>
+  {% endif %}
+  <p class="muted small">Each connection has its own key, used only for its own endpoint. A key is never shown again,
+    and never written to the results, documents, logs or the browser. Without "Remember", it is forgotten when you quit.</p>
+  <p><button type="submit" name="action" value="save">Save</button>
+  {% if s.id and key_source in ('saved', 'session') %}
+    <button type="submit" name="action" value="delete_key" class="secondary" formnovalidate>Remove the key</button>
+  {% endif %}
+  {% if s.id and s.id != 'env' %}
+    <button type="submit" name="action" value="delete_profile" class="secondary" formnovalidate>Delete this connection</button>
+  {% endif %}
+  {% if rows %}<a href="{{ url_for('ai_settings') }}">Cancel</a>{% endif %}</p>
+</form>
+{% endif %}
+
+<div class="card wide prose">
+  <h2>Before you send anything</h2>
+  <p>By default a document is written from the analyser's English, table and program names, and the context you
+  type, never from the raw source. You can choose, for one document at a time, to add the source code or to send an
+  earlier document for improvement; the request is shown to you before it is sent. The service you choose processes
+  what you send under its own terms and data retention settings, which this program cannot control. Make sure you
+  are allowed to send this material to it, including under any employer or client confidentiality terms.</p>
+</div>
+{% endblock %}

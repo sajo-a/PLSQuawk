@@ -1,0 +1,1 @@
+"""Glossary loading and lookup."""

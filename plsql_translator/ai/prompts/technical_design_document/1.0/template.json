@@ -1,0 +1,149 @@
+{
+  "template_schema_version": "1.0",
+  "template_id": "technical_design_document",
+  "template_version": "1.0",
+  "title": "Technical Design Document",
+  "purpose": "Describe implementation structure, flow, data access, dependencies, transactions and limitations.",
+  "scopes": [
+    "project",
+    "group",
+    "units"
+  ],
+  "required_fields": [
+    "document_title",
+    "audience",
+    "purpose"
+  ],
+  "optional_fields": [
+    {
+      "id": "system_name",
+      "label": "System / application name"
+    },
+    {
+      "id": "environment",
+      "label": "Oracle version / environment (as you know it)"
+    },
+    {
+      "id": "integration_context",
+      "label": "Integration / interface context"
+    },
+    {
+      "id": "constraints",
+      "label": "Known technical constraints"
+    },
+    {
+      "id": "standards",
+      "label": "Design standards to follow"
+    }
+  ],
+  "sections": [
+    {
+      "section_id": "document_control",
+      "heading": "Document control and purpose",
+      "written_by": "local",
+      "required": true
+    },
+    {
+      "section_id": "executive_summary",
+      "heading": "Executive summary",
+      "written_by": "model",
+      "required": true
+    },
+    {
+      "section_id": "scope_inventory",
+      "heading": "Scope and inventory",
+      "written_by": "model",
+      "required": true
+    },
+    {
+      "section_id": "component_context",
+      "heading": "Component context",
+      "written_by": "model",
+      "required": true
+    },
+    {
+      "section_id": "unit_catalogue",
+      "heading": "Program unit catalogue",
+      "written_by": "model",
+      "required": true
+    },
+    {
+      "section_id": "processing_flow",
+      "heading": "Processing flow",
+      "written_by": "model",
+      "required": true
+    },
+    {
+      "section_id": "data_access",
+      "heading": "Data access",
+      "written_by": "model",
+      "required": true
+    },
+    {
+      "section_id": "relation_matrix",
+      "heading": "Relation matrix",
+      "written_by": "local",
+      "required": true
+    },
+    {
+      "section_id": "call_matrix",
+      "heading": "Call matrix",
+      "written_by": "local",
+      "required": true
+    },
+    {
+      "section_id": "transactions",
+      "heading": "Transactions",
+      "written_by": "model",
+      "required": true
+    },
+    {
+      "section_id": "error_handling",
+      "heading": "Error handling",
+      "written_by": "model",
+      "required": true
+    },
+    {
+      "section_id": "dynamic_and_unresolved",
+      "heading": "Dynamic SQL and unresolved dependencies",
+      "written_by": "model",
+      "required": true
+    },
+    {
+      "section_id": "environment_assumptions",
+      "heading": "Environment and assumptions",
+      "written_by": "model",
+      "required": true
+    },
+    {
+      "section_id": "limitations",
+      "heading": "Limitations",
+      "written_by": "model",
+      "required": true
+    },
+    {
+      "section_id": "code_observations",
+      "heading": "Code observations (AI, unconfirmed)",
+      "written_by": "observations",
+      "required": true
+    },
+    {
+      "section_id": "risks_questions",
+      "heading": "Risks and open questions",
+      "written_by": "model",
+      "required": true
+    },
+    {
+      "section_id": "traceability",
+      "heading": "Traceability",
+      "written_by": "local",
+      "required": true
+    }
+  ],
+  "prompt_files": [
+    "global_rules.md",
+    "template_instructions.md",
+    "output_contract.md"
+  ],
+  "prompt_sha256": "4cb08f4e3c197bdb1af9c7f86bd72c02b4d0c569dfe225f87f200eb8948a4bc5"
+}

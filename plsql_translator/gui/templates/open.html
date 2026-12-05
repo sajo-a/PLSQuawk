@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Open results{% endblock %}
+{% block main %}
+<h1>Open results</h1>
+<p class="lead">Choose a results folder made by <a href="{{ url_for('analyse') }}">Convert a folder</a> (or by the
+<code>translate</code> command). Nothing is analysed again.</p>
+{% if message %}<p class="alert" role="alert">{{ message }}</p>{% endif %}
+<form method="post" action="{{ url_for('open_run') }}" class="card form">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <p><button type="submit" name="browse" value="1" formnovalidate>Choose a folder…</button></p>
+  <label for="folder">Or type or paste its full path</label>
+  <div class="row"><input id="folder" name="folder" type="text" placeholder="C:\results\payroll">
+    <button type="submit" class="secondary" data-busy="Opening the results…">Open</button></div>
+  <p class="muted small">Tip: in File Explorer, hold Shift, right-click the folder and choose "Copy as path".</p>
+</form>
+{% if state.recent %}
+<h2>Opened in this session</h2>
+<ul class="plain">
+{% for path in state.recent %}
+  <li><form method="post" action="{{ url_for('open_run') }}" class="inline">
+    <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="folder" value="{{ path }}">
+    <button type="submit" class="link">{{ path }}</button></form></li>
+{% endfor %}
+</ul>
+{% endif %}
+{% endblock %}

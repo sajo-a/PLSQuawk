@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Build Knowledge Graph{% endblock %}
+{% block main %}
+<h1>Build Knowledge Graph</h1>
+{% if not g %}
+<div class="card wide prose">
+  <p>These results have no graph file. Results made with <strong>Convert a folder</strong> always include one;
+  results made by an older version may not.</p>
+</div>
+{% else %}
+<div class="card wide prose">
+  <p>Every folder conversion writes a map of your code for <strong>Neo4j</strong>, a database for exploring
+  connections: which programs change a table, what a program calls, and which programs make up a business area.</p>
+  {% if temporary %}
+  <p class="notice">These results come from <strong>Convert code</strong> and sit in a temporary folder that is
+  deleted when you quit. To keep a graph, use <strong>Convert a folder</strong>.</p>
+  {% endif %}
+
+  <h2>What it holds</h2>
+  <ul>
+    <li>{{ g.nodes.programs }} program{{ '' if g.nodes.programs == 1 else 's' }},
+        {{ g.nodes.tables }} table{{ '' if g.nodes.tables == 1 else 's' }} and views,
+        {{ g.nodes.groups }} group{{ '' if g.nodes.groups == 1 else 's' }}{% if g.nodes.external %},
+        {{ g.nodes.external }} called program{{ '' if g.nodes.external == 1 else 's' }} not in your files{% endif %}</li>
+    <li>{{ g.link_total }} connection{{ '' if g.link_total == 1 else 's' }}{% if g.links %}:
+        {% for kind, n in g.links.items() %}{{ n }} {{ kind|lower|replace('_', ' ') }}{{ ', ' if not loop.last }}{% endfor %}{% endif %}</li>
+  </ul>
+
+  <h2>Where it is</h2>
+  <p><code>{{ g.path }}</code> <span class="muted small">({{ g.size_kb }} KB)</span></p>
+  <form method="post" action="{{ url_for('graph_open') }}">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <button type="submit" class="secondary small">Open folder</button>
+  </form>
+
+  <h2>Load it into Neo4j</h2>
+  <p>With Neo4j 5 running on this computer, run this in <strong>Windows PowerShell</strong>. It asks for your Neo4j
+  password (the typing is hidden), passes it to <code>cypher-shell</code> for this one load, shows the exit code and
+  then forgets the password; this program never sees it. Change <code>-d neo4j</code> if you use another database.
+  Loading again is safe: nothing is added twice.</p>
+  <div class="row">
+    <pre class="prompt" id="neo4j-ps-command-view">{{ ps_command }}</pre>
+    <button type="button" class="secondary small" data-copy="neo4j-ps-command" hidden>Copy</button>
+  </div>
+  <textarea id="neo4j-ps-command" class="sr" aria-hidden="true" tabindex="-1" readonly>{{ ps_command }}</textarea>
+  <p class="muted small"><strong>exit code: 0</strong> at the end means everything loaded. Run on its own,
+    <code>cypher-shell -f</code> may not ask for the password on Windows; it then fails to sign in and loads nothing,
+    which is why the line above asks first. If PowerShell cannot find <code>cypher-shell</code>, open a terminal from
+    your database in Neo4j Desktop, or use the full path to <code>cypher-shell.bat</code> in the database's
+    <code>bin</code> folder.</p>
+  <p class="muted small">In another terminal, or where <code>cypher-shell</code> asks for the password itself:</p>
+  <div class="row">
+    <pre class="prompt" id="neo4j-command-view">{{ command }}</pre>
+    <button type="button" class="secondary small" data-copy="neo4j-command" hidden>Copy</button>
+  </div>
+  <textarea id="neo4j-command" class="sr" aria-hidden="true" tabindex="-1" readonly>{{ command }}</textarea>
+
+  <h2>Check that everything loaded</h2>
+  <p>Run this in Neo4j after loading. It should give exactly these counts:
+    {% for kind, n in g.links.items() %}<strong>{{ kind }}</strong> {{ n }}{{ ', ' if not loop.last }}{% endfor %}.</p>
+  <div class="row">
+    <pre class="prompt" id="query-check-view">{{ check_query }}</pre>
+    <button type="button" class="secondary small" data-copy="query-check" hidden>Copy</button>
+  </div>
+  <textarea id="query-check" class="sr" aria-hidden="true" tabindex="-1" readonly>{{ check_query }}</textarea>
+  <p class="muted small">No rows at all usually means the load never signed in: use the PowerShell line above, which
+    asks for the password first. Smaller counts mean loading stopped part way: <code>cypher-shell</code> stops at the
+    first statement that fails and prints the error. Load again and read the message it shows (for example a wrong
+    database name or an older Neo4j than version 5).</p>
+
+  <h2>See the connections</h2>
+  <p>Paste one of these into Neo4j Browser or Neo4j Query. Each returns the connections themselves, so the lines
+    between programs and tables are drawn. A query that returns only nodes, such as <code>MATCH (n) RETURN n</code>,
+    shows the nodes without the lines in current versions of Neo4j.</p>
+  <p class="muted small">Neo4j opens on its default database. If you loaded the graph into another one, choose it in the
+    <strong>Database</strong> menu at the top first, or start the query with <code>USE</code> and the database name,
+    for example <code>USE testdb MATCH path = …</code>.</p>
+  {% for title, query in view_queries %}
+  <h3>{{ title }}</h3>
+  <div class="row">
+    <pre class="prompt" id="query-{{ loop.index }}-view">{{ query }}</pre>
+    <button type="button" class="secondary small" data-copy="query-{{ loop.index }}" hidden>Copy</button>
+  </div>
+  <textarea id="query-{{ loop.index }}" class="sr" aria-hidden="true" tabindex="-1" readonly>{{ query }}</textarea>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

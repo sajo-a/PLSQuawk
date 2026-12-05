@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Programs{% endblock %}
+{% block main %}
+<h1>Programs</h1>
+<form method="get" action="{{ url_for('units') }}" class="filters card">
+  <label>Search <input type="text" name="q" value="{{ f.text or '' }}" placeholder="name or file"></label>
+  <label>Group <select name="group"><option value="">All</option>
+    {% for g in group_ids %}<option value="{{ g }}" {{ 'selected' if f.group == g }}>{{ g }}</option>{% endfor %}</select></label>
+  <label>Status <select name="status"><option value="">All</option>
+    {% for s in ('complete', 'partial', 'failed') %}<option value="{{ s }}" {{ 'selected' if f.status == s }}>{{ s }}</option>{% endfor %}</select></label>
+  <label>File <select name="file"><option value="">All</option>
+    {% for x in files %}<option value="{{ x }}" {{ 'selected' if f.file == x }}>{{ x }}</option>{% endfor %}</select></label>
+  <label><input type="checkbox" name="issues" value="1" {{ 'checked' if f.has_issues }}> Has issues</label>
+  <label><input type="checkbox" name="incomplete" value="1" {{ 'checked' if f.incomplete }}> Incomplete dependencies</label>
+  {% if f.issue_construct %}<input type="hidden" name="construct" value="{{ f.issue_construct }}">
+    <span class="badge">Construct: {{ f.issue_construct }}</span>{% endif %}
+  <button type="submit">Filter</button> <a href="{{ url_for('units') }}">Clear</a>
+</form>
+
+<form method="post" action="{{ url_for('scope_change') }}">
+  <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="add_units">
+  <input type="hidden" name="back" value="{{ back }}">
+  <p>{{ cards|length }} program{{ '' if cards|length == 1 else 's' }} shown.
+    {% if nested %}<span class="muted small">{{ nested }} of them {{ 'is' if nested == 1 else 'are' }} declared inside another
+      program; the dashboard counts only top-level programs, as the coverage report does.</span>{% endif %}
+    {% if cards %}<button type="submit">Add ticked programs to scope</button>{% endif %}</p>
+  {% if cards %}
+  <table>
+    <thead><tr><th scope="col"><span class="sr">Select</span></th><th scope="col">Program</th><th scope="col">Type</th>
+      <th scope="col">File and lines</th><th scope="col">Group</th><th scope="col">Status</th>
+      <th scope="col">Reads</th><th scope="col">Writes</th><th scope="col">Calls</th><th scope="col">Issues</th></tr></thead>
+    <tbody>
+    {% for c in cards %}
+      <tr>
+        <td><input type="checkbox" name="unit_id" value="{{ c.unit_id }}" aria-label="Select {{ c.name }}"
+             {{ 'checked' if c.unit_id in state.scope }}></td>
+        <td><a href="{{ url_for('unit', id=c.unit_id) }}">{{ c.package ~ '.' if c.package }}{{ c.name }}</a>
+          {% if c.parent_unit_id %}<div class="muted small">inside {{ c.parent_name or c.parent_unit_id }}</div>{% endif %}</td>
+        <td class="small">{{ c.unit_type }}</td>
+        <td class="small">{{ c.source_file }}:{{ c.line_start }}–{{ c.line_end }}</td>
+        <td class="small">{{ c.group_id }}</td>
+        <td><span class="status {{ c.status }}">{{ c.status }}</span>
+          {% if c.dependencies_incomplete %}<div class="small warn-text">dependencies incomplete</div>{% endif %}</td>
+        <td class="small">{{ c.reads|join(', ') or '–' }}</td>
+        <td class="small">{{ c.writes|join(', ') or '–' }}</td>
+        <td class="small">{{ c.calls|join(', ') or '–' }}</td>
+        <td>{{ c.issue_count }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p>No programs match these filters.</p>{% endif %}
+</form>
+{% endblock %}

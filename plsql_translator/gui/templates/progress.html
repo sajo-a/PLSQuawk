@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block head %}{% if not job.finished %}<meta http-equiv="refresh" content="1">{% endif %}{% endblock %}
+{% block title %}Converting…{% endblock %}
+{% block main %}
+<h1>{% if job.finished %}{{ {'done': 'Finished', 'failed': 'Could not finish', 'cancelled': 'Stopped'}[job.state] }}{% else %}Converting the folder…{% endif %}</h1>
+<p class="muted">{{ job.source }} → {{ job.out }}</p>
+{% if not job.finished %}
+<div class="card">
+  <progress max="100" value="{{ job.percent }}" aria-label="Progress">{{ job.percent }}%</progress>
+  <p role="status">{% if job.total %}File {{ job.done + 1 }} of {{ job.total }}: <code>{{ job.current }}</code>{% else %}Looking for files…{% endif %}</p>
+  <form method="post" action="{{ url_for('analyse_cancel') }}">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <button type="submit" class="secondary">Cancel</button>
+    <span class="muted small">Stops before the next file. Nothing is written if you cancel.</span>
+  </form>
+</div>
+{% elif job.state == 'done' %}
+<p>{{ job.message }}</p>
+<p><a class="button" href="{{ url_for('dashboard') }}">See the results</a></p>
+{% else %}
+<p class="{{ 'alert' if job.state == 'failed' }}" role="alert">{{ job.message }}</p>
+<p><a class="button" href="{{ url_for('analyse') }}">Back to the form</a></p>
+{% endif %}
+{% endblock %}

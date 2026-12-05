@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Home{% endblock %}
+{% block main %}
+<h1>What would you like to do?</h1>
+<p class="lead">Everything is worked out on this computer. No code is sent anywhere.</p>
+<div class="tiles">
+  <a class="tile" href="{{ url_for('convert') }}">
+    <span class="tileico" aria-hidden="true">⟨⟩</span>
+    <span class="tiletitle">Convert code</span>
+    <span class="tiletext">Paste a procedure, function, package, trigger or SQL and read it in plain English.</span>
+  </a>
+  <a class="tile" href="{{ url_for('analyse') }}">
+    <span class="tileico" aria-hidden="true">▤</span>
+    <span class="tiletitle">Convert a folder</span>
+    <span class="tiletext">Choose a folder of code files. Get English for every program, grouped by business area.</span>
+  </a>
+  <a class="tile" href="{{ url_for('open_page') }}">
+    <span class="tileico" aria-hidden="true">↗</span>
+    <span class="tiletitle">Open results</span>
+    <span class="tiletext">Look again at results you made earlier, or create a design document from them.</span>
+  </a>
+</div>
+{% if state.run %}
+<p>Open now: <a href="{{ url_for('dashboard') }}">{{ state.run.out_dir }}</a></p>
+{% endif %}
+{% endblock %}

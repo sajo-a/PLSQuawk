@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block head %}<meta http-equiv="refresh" content="1">{% endblock %}
+{% block title %}Creating the AI document…{% endblock %}
+{% block main %}
+<h1><span class="ai-mark" aria-hidden="true">✦</span> Creating the AI document…</h1>
+<div class="card sending">
+  {% if job.sends_data %}
+  <p class="muted">Sending to <strong>{{ job.label }}</strong></p>
+  <ol class="stages">
+    {% for step in steps %}
+    {% set state = 'done' if step in job.done else ('now' if step == job.stage else 'next') %}
+    <li class="{{ state }}"><span class="mark" aria-hidden="true">{{ '✓' if state == 'done' else ('' if state == 'now' else '○') }}</span>
+      {% if state == 'now' %}<span class="spinner small" aria-hidden="true"></span>{% endif %}
+      {{ stages[step] }}{% if state == 'now' %}…{% endif %}</li>
+    {% endfor %}
+  </ol>
+  {% if job.stage in ('retrying', 'repair') %}<p class="notice" role="status">{{ stages[job.stage] }}…</p>{% endif %}
+  {% else %}
+  <p><span class="spinner small" aria-hidden="true"></span> Creating the document on this computer (offline demo)…</p>
+  {% endif %}
+  <p class="muted small" role="status">Waited {{ job.waited }}. This page updates by itself; the document opens
+    when it is ready.</p>
+</div>
+{% endblock %}
